@@ -1,7 +1,7 @@
 module github.com/patbaumgartner/watchtower
 
-// go1.27.4 picks up the stdlib fix for GO-2026-6859 (net/http: MaxBytesReader race, CVE-2026-97054).
-go 1.27.4
+// go1.27.5 picks up the stdlib fixes for the December 2026 net/http and encoding/json vulnerabilities.
+go 1.27.5
 
 require (
 	github.com/containerd/errdefs v1.0.0
@@ -61,7 +61,7 @@ require (
 	go.opentelemetry.io/otel/metric v1.47.0 // indirect
 	go.opentelemetry.io/otel/trace v1.47.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/tomb.v1 v1.0.0-20141024135613-dd632973f1e7 // indirect
