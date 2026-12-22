@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 
+	cerrdefs "github.com/containerd/errdefs"
 	dockercontainer "github.com/moby/moby/api/types/container"
 	wt "github.com/patbaumgartner/watchtower/pkg/types"
 )
@@ -190,5 +191,27 @@ func TestImageNameResolvedOverride(t *testing.T) {
 	c.resolvedImage = "litellm/litellm:v1.113.7"
 	if got := c.ImageName(); got != "litellm/litellm:v1.113.7" {
 		t.Errorf("ImageName() with resolvedImage = %q, want %q", got, "litellm/litellm:v1.113.7")
+	}
+}
+
+func TestResolvedTagNotPulled(t *testing.T) {
+	c := newTestContainer("litellm/litellm:v1.113.5")
+
+	if resolvedTagNotPulled(c, nil) {
+		t.Error("nil error must not count as not-pulled")
+	}
+	if resolvedTagNotPulled(c, errors.New("permission denied")) {
+		t.Error("non-notfound errors must propagate")
+	}
+	if resolvedTagNotPulled(c, cerrdefs.ErrNotFound) {
+		t.Error("missing tag without resolution must stay an error")
+	}
+
+	c.resolvedImage = "litellm/litellm:v1.113.7"
+	if !resolvedTagNotPulled(c, cerrdefs.ErrNotFound) {
+		t.Error("missing resolved tag must mean 'no update' (pull was skipped on digest match)")
+	}
+	if resolvedTagNotPulled(c, errors.New("daemon down")) {
+		t.Error("daemon errors must propagate even with a resolved tag")
 	}
 }

@@ -400,7 +400,7 @@ func (client dockerClient) resolveTagWithinLine(container t.Container) {
 		return
 	}
 	target.resolvedImage = resolved
-	log.Infof("Resolved newer tag for %s: %s", container.Name(), resolved)
+	log.Debugf("Resolved newer tag for %s: %s", container.Name(), resolved)
 }
 
 func (client dockerClient) HasNewImage(ctx context.Context, container t.Container) (hasNew bool, latestImage t.ImageID, err error) {
@@ -409,6 +409,13 @@ func (client dockerClient) HasNewImage(ctx context.Context, container t.Containe
 
 	newImageInfo, err := client.api.ImageInspect(ctx, imageName)
 	if err != nil {
+		if resolvedTagNotPulled(container, err) {
+			// Tag-line resolution picked a newer tag, but the pull was skipped
+			// because the remote digest matched the running image: the resolved
+			// tag was never tagged locally and there is no actual update.
+			log.Debugf("Resolved tag %s was not pulled (digest match); no new image for %s", imageName, container.Name())
+			return false, currentImageID, nil
+		}
 		return false, currentImageID, err
 	}
 
@@ -420,6 +427,18 @@ func (client dockerClient) HasNewImage(ctx context.Context, container t.Containe
 
 	log.Infof("Found new %s image (%s)", imageName, newImageID.ShortID())
 	return true, newImageID, nil
+}
+
+// resolvedTagNotPulled reports whether err means "the tag-line-resolved image
+// is simply not present locally". That can only happen when PullImage skipped
+// the pull because the resolved tag's remote digest matched the running
+// image, i.e. there is no update; any other missing image is a real error.
+func resolvedTagNotPulled(container t.Container, err error) bool {
+	if err == nil || !cerrdefs.IsNotFound(err) {
+		return false
+	}
+	c, ok := container.(*Container)
+	return ok && c.resolvedImage != ""
 }
 
 // PullImage pulls the latest image for the supplied container, optionally skipping if it's digest can be confirmed
