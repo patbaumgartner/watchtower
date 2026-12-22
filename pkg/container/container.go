@@ -63,6 +63,13 @@ type Container struct {
 	containerInfo *dockercontainer.InspectResponse
 	imageInfo     *image.InspectResponse
 	legacyConfig  legacyContainerConfig
+
+	// resolvedImage overrides the configured image reference for this session
+	// when tag-line resolution found a newer patch release within the pinned
+	// major.minor line. Empty when no resolution applies. Set only during the
+	// stale check in dockerClient.IsContainerStale; it steers the pull, the
+	// image-ID comparison and the recreated container's image reference.
+	resolvedImage string
 }
 
 // IsLinkedToRestarting returns the current value of the LinkedToRestarting field for the container
@@ -131,8 +138,13 @@ func (c Container) SafeImageID() wt.ImageID {
 
 // ImageName returns the name of the Docker image that was used to start the
 // dockercontainer. If the original image was specified without a particular tag, the
-// "latest" tag is assumed.
+// "latest" tag is assumed. When tag-line resolution selected a newer patch
+// release for this session, that reference takes precedence.
 func (c Container) ImageName() string {
+	if c.resolvedImage != "" {
+		return c.resolvedImage
+	}
+
 	// Compatibility w/ Zodiac deployments
 	imageName, ok := c.getLabelValue(zodiacLabel)
 	if !ok {

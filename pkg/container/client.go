@@ -16,6 +16,7 @@ import (
 	"github.com/patbaumgartner/watchtower/internal/dockercompat"
 	"github.com/patbaumgartner/watchtower/pkg/registry"
 	"github.com/patbaumgartner/watchtower/pkg/registry/digest"
+	"github.com/patbaumgartner/watchtower/pkg/registry/tags"
 	t "github.com/patbaumgartner/watchtower/pkg/types"
 )
 
@@ -361,11 +362,45 @@ func (client dockerClient) IsContainerStale(container t.Container, params t.Upda
 
 	if container.IsNoPull(params) {
 		log.Debugf("Skipping image pull.")
-	} else if err := client.PullImage(ctx, container); err != nil {
-		return false, container.SafeImageID(), err
+	} else {
+		if params.UpdateWithinLine {
+			client.resolveTagWithinLine(container)
+		}
+		if err := client.PullImage(ctx, container); err != nil {
+			return false, container.SafeImageID(), err
+		}
 	}
 
 	return client.HasNewImage(ctx, container)
+}
+
+// resolveTagWithinLine records the newest patch release within the container's
+// pinned major.minor line as the effective image reference for this session,
+// when one exists. Any failure falls back to the configured tag, preserving
+// the historical digest-comparison behavior.
+func (client dockerClient) resolveTagWithinLine(container t.Container) {
+	opts, err := registry.GetPullOptions(container.ImageName())
+	if err != nil {
+		log.WithError(err).Debug("Could not load pull options for tag-line resolution")
+		return
+	}
+
+	resolved, err := resolveUpdateTag(container, opts.RegistryAuth, tags.ListTags)
+	if err != nil {
+		log.WithError(err).Debug("Tag-line resolution failed; using the configured tag")
+		return
+	}
+	if resolved == "" {
+		return
+	}
+
+	target, ok := container.(*Container)
+	if !ok {
+		log.Debugf("Container %s cannot record a resolved image reference", container.Name())
+		return
+	}
+	target.resolvedImage = resolved
+	log.Infof("Resolved newer tag for %s: %s", container.Name(), resolved)
 }
 
 func (client dockerClient) HasNewImage(ctx context.Context, container t.Container) (hasNew bool, latestImage t.ImageID, err error) {

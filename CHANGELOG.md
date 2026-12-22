@@ -6,6 +6,16 @@ All notable changes to this fork are documented here. This project follows
 
 ## [Unreleased]
 
+### Added
+
+- Tag-line resolution for versioned image pins (`--update-within-line`, `WATCHTOWER_UPDATE_WITHIN_LINE`, on by default).
+  Containers whose image tag parses as a version now update to the newest patch release within the same major.minor
+  line — previously watchtower only reacted to digest changes of the configured tag, so a pin like `v1.113.5` never
+  moved to `v1.113.7` on its own. The tag suffix must match exactly (`-slim` only ever follows `-slim`), so variant
+  images never switch lines and pre-releases are never picked up. Tags that do not parse as a version (`latest`,
+  `main`, date stamps, digest pins) keep the previous digest-comparison behavior. Registry tag listing failures fall
+  back to the configured tag rather than failing the scan.
+
 ## [2.1.0] - 2026-10-26
 
 ### Breaking

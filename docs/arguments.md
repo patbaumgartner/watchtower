@@ -230,6 +230,21 @@ Environment Variable: WATCHTOWER_LABEL_ENABLE
              Default: false
 ```
 
+## Update within the pinned version line
+For images pinned to a versioned tag, update to the newest patch release within the same
+major.minor line. A container pinned to `v1.113.5` follows `v1.113.7` but never `v1.114.0`.
+The tag suffix must match exactly (`-slim` only ever follows `-slim`), so variant images never
+switch lines and pre-releases are never picked up. Tags that do not parse as a version
+(`latest`, `main`, date stamps, digest pins) keep the historical behavior: watchtower follows
+digest changes of the configured tag.
+
+```text
+            Argument: --update-within-line
+Environment Variable: WATCHTOWER_UPDATE_WITHIN_LINE
+                Type: Boolean
+             Default: true
+```
+
 ## Filter by disable label
 __Do not__ Monitor and update containers that have `com.centurylinklabs.watchtower.enable` label set to false and 
 no `--label-enable` argument is passed. Note that only one or the other (targeting by enable label) can be 

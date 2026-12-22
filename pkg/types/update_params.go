@@ -15,4 +15,8 @@ type UpdateParams struct {
 	LifecycleHooks  bool
 	RollingRestart  bool
 	LabelPrecedence bool
+	// UpdateWithinLine resolves versioned image tags to the newest patch
+	// release within the same major.minor line before pulling. When false,
+	// only digest changes of the configured tag are detected.
+	UpdateWithinLine bool
 }

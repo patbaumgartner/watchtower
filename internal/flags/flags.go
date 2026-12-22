@@ -87,6 +87,12 @@ func RegisterSystemFlags(rootCmd *cobra.Command) {
 		envBool("WATCHTOWER_LABEL_ENABLE"),
 		"Watch containers where the com.centurylinklabs.watchtower.enable label is true")
 
+	flags.BoolP(
+		"update-within-line",
+		"",
+		envBool("WATCHTOWER_UPDATE_WITHIN_LINE"),
+		"Update versioned image tags to the newest patch release within the same major.minor line")
+
 	flags.StringSliceP(
 		"disable-containers",
 		"x",
@@ -431,6 +437,7 @@ func SetDefaults() {
 	viper.SetDefault("WATCHTOWER_LOG_LEVEL", "info")
 	viper.SetDefault("WATCHTOWER_LOG_FORMAT", "auto")
 	viper.SetDefault("WATCHTOWER_WARN_ON_HEAD_FAILURE", "auto")
+	viper.SetDefault("WATCHTOWER_UPDATE_WITHIN_LINE", true)
 }
 
 // EnvConfig translates the command-line options into environment variables

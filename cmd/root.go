@@ -43,6 +43,7 @@ var (
 	rollingRestart    bool
 	scope             string
 	labelPrecedence   bool
+	updateWithinLine  bool
 )
 
 var rootCmd = NewRootCommand()
@@ -112,6 +113,7 @@ func PreRun(cmd *cobra.Command, _ []string) {
 	}
 
 	noPull, _ = f.GetBool("no-pull")
+	updateWithinLine, _ = f.GetBool("update-within-line")
 	includeStopped, _ := f.GetBool("include-stopped")
 	includeRestarting, _ := f.GetBool("include-restarting")
 	reviveStopped, _ := f.GetBool("revive-stopped")
@@ -359,15 +361,16 @@ func runUpgradesOnSchedule(c *cobra.Command, filter t.Filter, filtering string, 
 func runUpdatesWithNotifications(filter t.Filter) *metrics.Metric {
 	notifier.StartNotification()
 	updateParams := t.UpdateParams{
-		Filter:          filter,
-		Cleanup:         cleanup,
-		NoRestart:       noRestart,
-		Timeout:         timeout,
-		MonitorOnly:     monitorOnly,
-		LifecycleHooks:  lifecycleHooks,
-		RollingRestart:  rollingRestart,
-		LabelPrecedence: labelPrecedence,
-		NoPull:          noPull,
+		Filter:           filter,
+		Cleanup:          cleanup,
+		NoRestart:        noRestart,
+		Timeout:          timeout,
+		MonitorOnly:      monitorOnly,
+		LifecycleHooks:   lifecycleHooks,
+		RollingRestart:   rollingRestart,
+		LabelPrecedence:  labelPrecedence,
+		NoPull:           noPull,
+		UpdateWithinLine: updateWithinLine,
 	}
 	result, err := actions.Update(client, updateParams)
 	if err != nil {
